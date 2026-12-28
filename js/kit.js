@@ -41,7 +41,10 @@ export function box(w, h, d, mat, r = 0, k = .012) {
 export const at = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
 export const cyl = (r1, r2, h, mat, n = 24, open = false) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n, 1, open), mat);
 export const ball = (r, mat, n = 24) => new THREE.Mesh(new THREE.SphereGeometry(r, n, Math.ceil(n * .7)), mat);
-export const lathe = (pts, mat, n = 40) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n), mat);
+export const lathe = (pts, mat, n = 40) => { // an outline drawn from the top down would come out inside out, so turn it round
+  let v = 0; for (let i = 1; i < pts.length; i++) { const [a, p] = pts[i - 1], [b, q] = pts[i]; v += (a * a + a * b + b * b) * (q - p); }
+  return new THREE.Mesh(new THREE.LatheGeometry((v < 0 ? [...pts].reverse() : pts).map(p => new THREE.Vector2(p[0], p[1])), n), mat);
+};
 export const torus = (R, r, mat, n = 40, arc = Math.PI * 2, m = 10) => new THREE.Mesh(new THREE.TorusGeometry(R, r, m, n, arc), mat);
 export const tube = (pts, r, mat, n = 40, closed = false) =>
   new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p)), closed), n, r, 10, closed), mat);
