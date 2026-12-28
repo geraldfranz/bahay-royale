@@ -18,4 +18,6 @@ const S = {
   chute: (t, v, p) => { hiss(t, .3, 500, 2400, .6 * v, p, .8); hiss(t + .1, .4, 3000, 1500, .25 * v, p, 1.5); }, count: t => tone(t, .09, 660, 660, .22, 0, 'triangle'), go: t => { tone(t, .3, 990, 990, .24, 0, 'triangle'); hiss(t, .6, 400, 1800, .3, 0, .7); },
   win: t => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(t + i * .14, .3, f, f, .22, 0, 'triangle')), lose: t => [392, 330, 262].forEach((f, i) => tone(t + i * .22, .4, f, f * .97, .2, 0, 'triangle'))
 };
+// extras add their own sounds: make(t, volume, pan, { hiss, tone })
+export const addSound = (n, make) => { S[n] = (t, v, p) => make(t, v, p, { hiss, tone }); };
 export function play(n, v = 1, pan = 0) { if (!ac || !on || v < .02 || !S[n]) return; const t = ac.currentTime; if (t - (last[n] || 0) < .018) return; last[n] = t; S[n](t, Math.min(1, v), Math.max(-.9, Math.min(.9, pan))); }
