@@ -93,7 +93,7 @@ async function start() {
   let flashL = 0; const flashC = new THREE.Color('#ffb35c'), warmC = bounce.color.clone();
 
   /* menu */
-  const ids = ['nena', 'guard', 'jepoy', 'marites', 'tito'], stage = V(18, 0, 94), arg = { speed: 0, dir: 0, pitch: 0, weapon: 'rifle', reload: 0, melee: 0, heal: 0, kick: 0, flash: 0 };
+  const ids = ['nena', 'guard', 'jepoy', 'marites', 'tito'], stage = V(-5, 0, 55), arg = { speed: 0, dir: 0, pitch: 0, weapon: 'rifle', reload: 0, melee: 0, heal: 0, kick: 0, flash: 0 };
   $('who').innerHTML = ids.map(i => `<button type="button" data-i="${i}">${CAST[i].names[0]}</button>`).join(''); const choose = i => { pick = i; store.set('who', i); document.querySelectorAll('#who button').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === i)); }; $('who').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.i); }); choose(pick);
   const clear = () => { if (G) [...G.loot].forEach(on.gone); for (const k in pins) pins[k].count = pins[k].n = 0; for (const id in figs) figs[id].forEach(f => { f.root.visible = false; f.root.scale.setScalar(1); f.sm = {}; f.setArmor(0); f.setChute(0, 0); }); plane.visible = false; $('feed').textContent = ''; };
   const setMode = m => { mode = m; document.body.dataset.mode = m; };
