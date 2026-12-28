@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Bahay Royale</title>
+<meta name="claude:search" content="Bahay Royale is a playable third-person shooter and small battle royale where 5 cm tall people fight across a Filipino living room (sala). Start with a toothpick, find one of four household guns on the floor, slide, climb and hide in shoeboxes and biscuit tins, and outlast nine bots. Keyboard and mouse or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bowlby+One&display=swap">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#fff6e6;--sun:#ffc93c;--red:#d3281f;--wood:rgba(38,17,9,.74);--d:"Bowlby One",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;height:100dvh;overflow:hidden;background:#2a140b;color:var(--ink);font:600 17px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+p,h1,h2{margin:0}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hud,#load{position:fixed;pointer-events:none}
+#load{inset:0;display:grid;place-content:center;text-align:center;gap:10px;background:#7d1f16;z-index:9}
+#load h1,#menu h1{font:400 clamp(48px,11vw,104px)/.95 var(--d);color:var(--sun)}#loadmsg{font-size:22px}
+body:not([data-mode=play]):not([data-mode=pause]):not([data-mode=end]) .hud{display:none!important}
+body:not([data-mode=menu]) #menu{display:none}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:18px 16px 20px;pointer-events:none;text-align:center}
+#menu h1{font-size:clamp(44px,8vw,84px);text-shadow:0 4px 0 #7d1f16}#menu header p{font-size:20px;margin-top:10px;text-shadow:0 1px 6px #000}
+#menu footer{display:grid;gap:12px;justify-items:center;width:100%;pointer-events:auto}
+#who{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:var(--wood);border-radius:8px;padding:4px}
+.b,#who button{min-height:44px;padding:0 15px;border:0;border-radius:5px;background:none;white-space:nowrap}#who button[aria-pressed=true]{background:var(--ink);color:#2a140b}.b{background:var(--wood)}.b:hover,#who button:hover:not([aria-pressed=true]){background:rgba(255,246,230,.2)}
+.go{border:0;border-radius:8px;background:var(--sun);color:#2a140b;font:400 26px/1 var(--d);padding:17px 44px;box-shadow:0 5px 0 #a8620d}.go:hover{background:#ffd968}.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a8620d}
+#keys{font-size:16px;text-shadow:0 1px 4px #000,0 0 2px #000;max-width:760px}.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#mini{left:16px;top:14px;width:156px;height:126px;border:3px solid var(--ink);border-radius:8px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4)}#map{width:150px;height:120px;display:block}
+#comp{left:50%;top:12px;width:340px;height:26px;transform:translateX(-50%);overflow:hidden;-webkit-mask:linear-gradient(90deg,#0000,#000 25%,#000 75%,#0000);mask:linear-gradient(90deg,#0000,#000 25%,#000 75%,#0000)}#tape{position:absolute;left:50%;top:0}#tape span{position:absolute;transform:translateX(-50%);text-shadow:0 1px 4px #000}
+#needle{left:50%;top:38px;width:12px;height:9px;transform:translateX(-50%);background:var(--sun);clip-path:polygon(50% 0,100% 100%,0 100%)}
+#count{right:16px;top:14px;background:var(--wood);padding:7px 14px;border-radius:8px}#count b{font-size:25px;color:var(--sun);margin-right:4px}#count span{margin-left:14px}
+#feed{right:16px;top:68px}#feed p{background:var(--wood);border-radius:5px;padding:4px 10px;margin:0 0 4px auto;width:max-content;max-width:60vw}#feed .mine{background:rgba(125,31,22,.9)}#feed .you{color:var(--sun)}#feed span{opacity:.8;font-weight:500}
+#cross{left:50%;top:50%;--g:6px;transition:opacity .1s}#cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}#cross.foe i{background:#ff5a48}#cross i:nth-child(1),#cross i:nth-child(2){width:2px;height:9px;left:-1px}#cross i:nth-child(1){bottom:var(--g)}#cross i:nth-child(2){top:var(--g)}#cross i:nth-child(3),#cross i:nth-child(4){height:2px;width:9px;top:-1px}#cross i:nth-child(3){right:var(--g)}#cross i:nth-child(4){left:var(--g)}#cross i:nth-child(5){width:2px;height:2px;left:-1px;top:-1px}
+#hit{left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0;--k:#fff;background:linear-gradient(45deg,#0000 47%,var(--k) 47% 53%,#0000 53%),linear-gradient(-45deg,#0000 47%,var(--k) 47% 53%,#0000 53%);-webkit-mask:radial-gradient(circle,#0000 32%,#000 33%);mask:radial-gradient(circle,#0000 32%,#000 33%)}#hit.head{--k:var(--sun)}#hit.on{animation:h .28s}@keyframes h{0%{opacity:1;transform:scale(1.4)}100%{opacity:0}}
+#hurt{inset:0;opacity:0;background:radial-gradient(ellipse,#0000 52%,rgba(200,20,10,.72))}
+#dir{left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .2s}#dir::after{content:"";position:absolute;left:-44px;top:-128px;width:88px;height:22px;background:#ff4a36;clip-path:polygon(50% 0,100% 100%,50% 62%,0 100%)}
+#toast{left:50%;top:22%;transform:translateX(-50%);font-size:24px;font-weight:700;text-shadow:0 2px 8px #000,0 0 3px #000;opacity:0;text-align:center;width:max-content;max-width:90vw}#toast.on{animation:t 2.2s}@keyframes t{0%{opacity:0}8%,75%{opacity:1}100%{opacity:0}}
+#life{left:16px;bottom:80px;width:270px;background:var(--wood);border-radius:8px;padding:8px 12px}#life p{display:flex;justify-content:space-between}.bar{height:12px;background:rgba(0,0,0,.5);border-radius:3px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}.bar i.low{background:#ff4a36}.bar.a{height:6px;margin-top:4px}.bar.a i{background:#6cc7ff}
+#gun{right:16px;bottom:16px;background:var(--wood);border:0;border-radius:8px;padding:8px 14px;text-align:right;min-width:190px}#gun b{font:400 36px/1 var(--d);font-variant-numeric:tabular-nums}#gun small{font-size:18px}#gun em{display:block;font-style:normal;font-size:16px;opacity:.8;margin-top:5px;border-top:1px solid rgba(255,246,230,.25);padding-top:5px}
+#heals{left:16px;bottom:16px;display:flex;gap:6px}#heals button{pointer-events:auto;background:var(--wood);border:0;border-radius:8px;min-width:90px;min-height:56px;padding:6px 10px}#heals b{font-size:24px;display:block}#heals .none{opacity:.45}#heals kbd{font:inherit;opacity:.65;margin-right:5px}#hcandy b{color:#ff9fca}#hlini b{color:#6fe79d}
+#prompt{left:56%;top:57%;pointer-events:auto;background:var(--sun);color:#2a140b;border:0;border-radius:6px;min-height:44px;padding:0 16px;font-size:19px;font-weight:700}#prompt kbd{font:inherit;background:#2a140b;color:var(--sun);border-radius:4px;padding:1px 8px;margin-right:8px}
+#busy{left:50%;top:56%;width:170px;margin-left:-85px;text-align:center;text-shadow:0 1px 4px #000}#busy .bar i{background:var(--sun)}
+#lens{inset:0;opacity:0}.scope #lens{opacity:1;background:radial-gradient(circle at center,#0000 0 min(38vh,38vw),#0b0705 calc(min(38vh,38vw) + 2px))}.scope #lens::before,.scope #lens::after{content:"";position:absolute;background:rgba(0,0,0,.85)}#lens::before{left:50%;top:0;bottom:0;width:1.5px}#lens::after{top:50%;left:0;right:0;height:1.5px}
+.panel{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:rgba(42,16,8,.62);z-index:6;padding:16px}.panel h2{font:400 clamp(34px,6vw,64px)/1.05 var(--d);color:var(--sun);text-shadow:0 3px 0 #7d1f16}.panel p{font-size:21px}.panel label{display:flex;gap:12px;align-items:center;min-height:44px}input[type=range]{accent-color:var(--sun);width:200px;height:30px}
+.tb,#stick{position:fixed;display:none;z-index:3}
+@media(pointer:coarse){#keys,#prompt kbd{display:none}body[data-mode=play] .tb{display:block;width:58px;height:58px;border-radius:50%;border:2px solid var(--ink);background:var(--wood);padding:0;font-size:15px;touch-action:none}body[data-mode=play] #bfire{width:78px;height:78px;right:88px;bottom:108px;background:rgba(211,40,31,.85);font-size:19px}#baim{right:22px;bottom:184px}#bjump{right:16px;bottom:114px}#bcrouch{right:174px;bottom:100px}#breload{right:100px;bottom:198px}body[data-mode=play] #bpause{right:16px;top:62px;width:48px;height:48px}#feed{right:74px}
+#stick{display:block;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid rgba(255,246,230,.55);opacity:0;pointer-events:none}#knob{position:absolute;inset:32px;border-radius:50%;background:rgba(255,246,230,.75)}#gun{pointer-events:auto;min-width:150px;padding:5px 12px}#gun b{font-size:26px}#heals{bottom:16px}}
+@media(max-width:760px){#comp,#needle{display:none!important}#mini{transform:scale(.72);transform-origin:0 0}#life{width:200px}#count{padding:5px 10px}#who button{padding:0 11px}#feed{font-size:15px}#prompt{left:50%;top:50%;transform:translateX(-50%)}#busy{top:46%}#gun em{display:none}}
+@media(max-height:520px){#menu h1{font-size:38px}#keys{display:none}#mini{transform:scale(.72);transform-origin:0 0}#life{width:200px}}
+@media(pointer:coarse) and (max-width:520px){#life{width:132px}}
+body:not([data-mode=play]) #stick{display:none}
+#phase{left:50%;top:15%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px #000,0 0 3px #000;width:max-content;max-width:92vw}#psmall{font-size:26px;font-weight:700}#pbig{font:400 92px/1 var(--d);color:var(--sun);font-variant-numeric:tabular-nums}
+body[data-mode=pause] #phase{display:none}.pre #gun,.pre #heals,.pre #life,.pre #cross{display:none}#blink{inset:0;background:#0b0705;opacity:0}#hit.plate{--k:#6cc7ff}
+.plates{display:flex;gap:4px;margin-top:5px}.plates .bar{flex:1;margin:0}#hplate b{color:#6cc7ff}
+@media(max-width:760px),(max-height:520px){#pbig{font-size:60px}#psmall{font-size:20px}#heals button{min-width:62px;padding:6px}}
+@media(pointer:coarse){#heals kbd{display:none}}@media(max-width:520px){#heals{gap:4px}#heals button{min-width:0;width:56px;padding:6px 2px;font-size:14px;text-align:center}#gun{min-width:0;width:140px}}
+</style></head><body data-mode="load">
+<canvas id="c" tabindex="0" aria-label="Game view"></canvas>
+<section id="menu"><header><h1>Bahay Royale</h1><p>Ten little people. One sala.</p></header>
+<footer><div id="who" role="group" aria-label="Choose a character"></div><button class="go" id="playb" type="button">Play</button>
+<p id="keys">W runs, Shift walks, C slides or crouches, Space jumps or climbs, left click attacks, right click aims, F picks up, R reloads, Q swaps, 4 armor plate, 5 candy, 6 liniment, V first person, L lens, P pause</p>
+<div class="row"><button class="b" id="quality" type="button">Graphics: high</button><button class="b" id="wide" type="button">Lens: wide</button><button class="b" id="snd" type="button">Sound: on</button></div></footer></section>
+<div class="hud" id="blink"></div><div class="hud" id="lens"></div><div class="hud" id="hurt"></div><div class="hud" id="dir"></div>
+<div class="hud" id="mini"><canvas id="map" width="300" height="240"></canvas></div>
+<div class="hud" id="comp"><div id="tape"></div></div><div class="hud" id="needle"></div>
+<div class="hud" id="count"><b id="alive">10</b>alive<span><b id="kills">0</b>kills</span></div>
+<div class="hud" id="feed" aria-live="polite"></div>
+<div class="hud" id="cross"><i></i><i></i><i></i><i></i><i></i></div><div class="hud" id="hit"></div>
+<div class="hud" id="toast" role="status"></div>
+<div class="hud" id="busy" hidden><p id="bt"></p><div class="bar"><i id="bb"></i></div></div>
+<button class="hud" id="prompt" type="button" tabindex="-1" hidden><kbd>F</kbd><span id="pt"></span></button>
+<div class="hud" id="life"><p><span id="nm"></span><span id="hpn">100</span></p><div class="bar"><i id="hpb"></i></div><div class="plates"><div class="bar a" id="p0"><i></i></div><div class="bar a" id="p1"><i></i></div><div class="bar a" id="p2"><i></i></div></div></div>
+<div class="hud" id="phase" hidden><p id="psmall"></p><p id="pbig"></p></div>
+<div class="hud" id="heals"><button id="hplate" type="button" tabindex="-1"><b id="np">0</b><kbd>4</kbd>Plate</button><button id="hcandy" type="button" tabindex="-1"><b id="nc">0</b><kbd>5</kbd>Candy</button><button id="hlini" type="button" tabindex="-1"><b id="nl">0</b><kbd>6</kbd>Liniment</button></div>
+<button class="hud" id="gun" type="button" tabindex="-1"><span id="wn"></span><br><b id="ammo"></b> <small id="resv"></small><em id="other"></em></button>
+<div id="stick"><div id="knob"></div></div>
+<button class="tb" id="bfire" type="button">Fire</button><button class="tb" id="baim" type="button">Aim</button><button class="tb" id="bjump" type="button">Jump</button><button class="tb" id="bcrouch" type="button">Slide</button><button class="tb" id="breload" type="button">Reload</button><button class="tb" id="bpause" type="button">Pause</button>
+<section class="panel" id="pause" hidden><h2>Paused</h2><label>Look speed <input type="range" id="sens" min=".3" max="2.5" step=".1"></label><button class="b" id="wide2" type="button">Lens: wide</button><button class="go" id="resume" type="button">Resume</button><button class="b" id="quit" type="button">Quit to menu</button></section>
+<section class="panel" id="end" hidden><h2 id="endt"></h2><p id="ends"></p><button class="go" id="again" type="button">Play again</button><button class="b" id="tomenu" type="button">Change character</button></section>
+<div id="load"><h1>Bahay Royale</h1><p id="loadmsg" role="status">Opening the sala…</p></div>
+<script type="module" src="./js/main.js"></script>
+</body></html>
