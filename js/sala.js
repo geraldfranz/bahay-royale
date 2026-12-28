@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import { cover } from './cover.js';
+import { hiding } from './hiding.js';
 import { rnd, pick, V, mesh, group, box, at, cyl, ball, lathe, torus, tube, limb, extrude, bake } from './kit.js';
 
 const PI = Math.PI, DISPLAY = '"Bowlby One",Impact,sans-serif';
@@ -331,7 +332,7 @@ function dust() {
 export function buildSala(scene) {
   makeMaterials();
   const S = new THREE.Group(), live = new THREE.Group(); mats.louvre.userData = { noReceive: true };
-  shell(S); sofa(S); cabinet(S); coffeeTable(S); tv(S); wallThings(S); monobloc(S); jeepney(S); const rice = clutter(S); cover(S); const hub = fan(S, live);
+  shell(S); sofa(S); cabinet(S); coffeeTable(S); tv(S); wallThings(S); monobloc(S); jeepney(S); const rice = clutter(S); cover(S); const hub = fan(S, live), hide = hiding(S);
   bake(S, 125); scene.add(S, rice, live);
   const drop = airdrop(), sh = shafts(), du = dust(); scene.add(drop, sh, du);
   // lights: sun through the jalousie, ceiling bulb, soft bounce
@@ -340,5 +341,5 @@ export function buildSala(scene) {
   const top = new THREE.SpotLight('#ffe9cc', 1.15, 0, 1.2, 1, 0); top.position.set(20, 244, 40); top.target.position.set(10, 0, 20); top.castShadow = true; top.shadow.mapSize.set(2048, 2048); top.shadow.camera.near = 30; top.shadow.camera.far = 420; top.shadow.bias = -.0006; top.shadow.normalBias = .12; top.shadow.radius = 3;
   const hemi = new THREE.HemisphereLight('#e4f0ea', '#9c6f50', .75), bounce = new THREE.PointLight('#ffb27a', 620, 260, 1.6); bounce.position.set(10, 26, 60);
   scene.add(sun, sun.target, top, top.target, hemi, bounce);
-  return { hub, drop, shaft: sh.material.uniforms, dust: du.material.uniforms, sun, top, S, bounce };
+  return { hide, hub, drop, shaft: sh.material.uniforms, dust: du.material.uniforms, sun, top, S, bounce };
 }

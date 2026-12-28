@@ -91,7 +91,7 @@ export function bake(root, size) {
   for (const [mat, list] of by) for (const g of chunks(mergeGeometries(list, false), size)) {
     const m = new THREE.Mesh(g, mat), u = mat.userData;
     m.castShadow = !u.noCast; m.receiveShadow = !u.noReceive;
-    if (u.ghost) m.userData.ghost = true;
+    for (const k of ['ghost', 'soft', 'cloth']) if (u[k]) m.userData[k] = true; if (u.hidden) m.visible = false;
     root.add(m);
   }
   return root;
