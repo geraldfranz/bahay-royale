@@ -69,6 +69,10 @@ export function buildNav() {
   const reach = new Uint8Array(GW * GH), q = [nearestFree(0, 100)]; reach[q[0]] = 1; while (q.length) { const i = q.pop(); for (const d of [1, -1, GW, -GW]) { const j = i + d; if (!blocked[j] && !reach[j]) { reach[j] = 1; q.push(j); } } } for (let i = 0; i < blocked.length; i++) if (!reach[i]) blocked[i] = 1;
   for (let i = GW; i < GW * (GH - 1); i++) if (!blocked[i]) { let n = 0; for (const d of [1, -1, GW, -GW, GW + 1, GW - 1, -GW + 1, -GW - 1]) n += blocked[i + d]; near[i] = n; if (n) coverCells.push(i); }
 }
+// floor that lies in the dark under something low
+const shade = new Uint8Array(GW * GH);
+export const isDark = (x, z) => !!shade[cell(x, z)];
+export function buildShade(...bvhs) { for (let i = 0; i < GW * GH; i++) { const x = cx(i), z = cz(i); shade[i] = bvhs.some(b => b.ray(x, 1.6, z, 0, 1, 0, 48, true)) ? 1 : 0; } }
 export function nearestFree(x, z) { const i = cell(x, z); if (!blocked[i]) return i; for (let r = 1; r < 24; r++) { let b = -1, bd = 1e9; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const X = i % GW + dx, Z = Math.floor(i / GW) + dz; if (X < 0 || Z < 0 || X >= GW || Z >= GH) continue; const j = X + Z * GW; if (!blocked[j] && dx * dx + dz * dz < bd) { bd = dx * dx + dz * dz; b = j; } } if (b >= 0) return b; } return i; }
 export function clearLine(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 1.2); for (let i = 1; i <= n; i++) if (blocked[cell(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n)]) return false; return true; }
 const heap = [], hk = new Float32Array(GW * GH);

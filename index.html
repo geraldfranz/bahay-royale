@@ -38,6 +38,7 @@ body:not([data-mode=menu]) #menu{display:none}
 #gun{right:16px;bottom:16px;background:var(--wood);border:0;border-radius:8px;padding:8px 14px;text-align:right;min-width:190px}#gun b{font:400 36px/1 var(--d);font-variant-numeric:tabular-nums}#gun small{font-size:18px}#gun em{display:block;font-style:normal;font-size:16px;opacity:.8;margin-top:5px;border-top:1px solid rgba(255,246,230,.25);padding-top:5px}
 #heals{left:16px;bottom:16px;display:flex;gap:6px}#heals button{pointer-events:auto;background:var(--wood);border:0;border-radius:8px;min-width:90px;min-height:56px;padding:6px 10px}#heals b{font-size:24px;display:block}#heals .none{opacity:.45}#heals kbd{font:inherit;opacity:.65;margin-right:5px}#hcandy b{color:#ff9fca}#hlini b{color:#6fe79d}
 #prompt{left:56%;top:57%;pointer-events:auto;background:var(--sun);color:#2a140b;border:0;border-radius:6px;min-height:44px;padding:0 16px;font-size:19px;font-weight:700}#prompt kbd{font:inherit;background:#2a140b;color:var(--sun);border-radius:4px;padding:1px 8px;margin-right:8px}
+#hid{left:50%;top:89%;transform:translateX(-50%);padding:2px 12px;border-radius:6px;background:rgba(20,12,8,.62);color:var(--sun);font-size:17px;pointer-events:none}@media(orientation:portrait){#hid{top:64%}}
 #busy{left:50%;top:56%;width:170px;margin-left:-85px;text-align:center;text-shadow:0 1px 4px #000}#busy .bar i{background:var(--sun)}
 #lens{inset:0;opacity:0}.scope #lens{opacity:1;background:radial-gradient(circle at center,#0000 0 min(38vh,38vw),#0b0705 calc(min(38vh,38vw) + 2px))}.scope #lens::before,.scope #lens::after{content:"";position:absolute;background:rgba(0,0,0,.85)}#lens::before{left:50%;top:0;bottom:0;width:1.5px}#lens::after{top:50%;left:0;right:0;height:1.5px}
 .panel{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:rgba(42,16,8,.62);z-index:6;padding:16px}.panel h2{font:400 clamp(34px,6vw,64px)/1.05 var(--d);color:var(--sun);text-shadow:0 3px 0 #7d1f16}.panel p{font-size:21px}.panel label{display:flex;gap:12px;align-items:center;min-height:44px}input[type=range]{accent-color:var(--sun);width:200px;height:30px}
@@ -66,6 +67,7 @@ body[data-mode=pause] #phase{display:none}.pre #gun,.pre #heals,.pre #life,.pre 
 <div class="hud" id="feed" aria-live="polite"></div>
 <div class="hud" id="cross"><i></i><i></i><i></i><i></i><i></i></div><div class="hud" id="hit"></div>
 <div class="hud" id="toast" role="status"></div>
+<div class="hud" id="hid" hidden>Hidden</div>
 <div class="hud" id="busy" hidden><p id="bt"></p><div class="bar"><i id="bb"></i></div></div>
 <button class="hud" id="prompt" type="button" tabindex="-1" hidden><kbd>F</kbd><span id="pt"></span></button>
 <div class="hud" id="life"><p><span id="nm"></span><span id="hpn">100</span></p><div class="bar"><i id="hpb"></i></div><div class="plates"><div class="bar a" id="p0"><i></i></div><div class="bar a" id="p1"><i></i></div><div class="bar a" id="p2"><i></i></div></div></div>
