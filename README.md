@@ -38,7 +38,7 @@ Phones and tablets get on-screen touch controls.
 | `js/figures.js` | Characters and their animation |
 | `js/guns.js` | Weapons and loot models |
 | `js/plane.js` | The paper plane |
-| `js/sala.js`, `js/cover.js` | The living room and hiding places |
+| `js/sala.js`, `js/cover.js`, `js/hiding.js` | The living room, its cover and the hideouts |
 | `js/world.js` | Collision and bot paths |
 | `js/kit.js`, `js/textures.js`, `js/sound.js` | Shape helpers, drawn textures and sounds |
 
