@@ -9,7 +9,8 @@ export function wake() {
     for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = abs(x); k[i] = (x < 0 ? -1 : 1) * (a < .6 ? a : .6 + .34 * tanh((a - .6) / .34)); } w.curve = k; out.connect(c); c.connect(g); g.connect(w); w.connect(ac.destination); // the last curve can never pass .94
     try { window.speechSynthesis?.getVoices(); } catch {} noise = hum(ac); const n = ac.sampleRate * .42 | 0, ir = ac.createBuffer(2, n, ac.sampleRate), cv = ac.createConvolver(); for (let q = 0; q < 2; q++) { const d = ir.getChannelData(q); let lp = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; lp += (R() * 2 - 1 - lp) * (.5 - .36 * min(1, t / .3)); d[i] = t < .006 ? 0 : lp * exp(-t / .07); } } // a furnished sala: short and soft
     cv.buffer = ir; room = ac.createGain(); far = ac.createGain(); room.gain.value = .16; far.gain.value = .42; room.connect(cv); far.connect(cv); cv.connect(out); load();
-    const q = Object.keys(M).flatMap(n => Array.from({ length: M[n][0] }, (_, i) => [n, i])), go = () => { const a = q.shift(); if (a) { take(...a); setTimeout(go, 25); } }; setTimeout(go, 60); setTimeout(() => song ||= tune().catch(() => null), 5000);
+    const q = Object.keys(M).filter(n => !REAL.test(n)).flatMap(n => Array.from({ length: M[n][0] }, (_, i) => [n, i])), go = () => { const a = q.shift(); if (a) { take(...a); setTimeout(go, 25); } };
+    try { const k = new Worker(new URL('./sound-worker.js', import.meta.url), { type: 'module' }); k.onerror = () => { k.terminate(); setTimeout(go, 60); }; k.onmessage = ({ data: [n, i, r, d] }) => { (made[n] ||= [])[i] ||= buffer(d, r); q.splice(q.findIndex(a => a[0] === n && a[1] === i), 1); if (!q.length) k.terminate(); }; k.postMessage([ac.sampleRate, q]); } catch { setTimeout(go, 60); } // written off to the side, so the match never waits for a sound setTimeout(() => song ||= tune().catch(() => null), 5000);
   } try { ac.resume?.()?.catch?.(() => {}); } catch {}
 }
 function hum(c) { const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; return b; }
@@ -107,7 +108,9 @@ function scold(text, r, low) {
 for (const n in LINES) { const low = n === 'lola-bulong'; M[n] = [2, low ? .2 : .36, .025, 2.4, k => k.put(scold(LINES[n][1], k.r, low)), 24000]; }
 for (const n in M) if (/^cat|mrrow/.test(n) && n !== 'cathiss') M[n][5] = 24000; for (const n of ['catyowl', 'catyelp']) M[n][5] = 32000;
 const DRY = new Set(['mark', 'head', 'kill', 'count', 'go', 'win', 'lose', 'pick', 'healed', 'armor']), TRIM = { powerdown: .8, pito: .8, toss: 2, lwhoosh: 1.6, tsismis: 1.4, hinga: 1.4 }; // TRIM: loudness of sounds that the extras add
-function take(n, i) { const a = made[n] ||= []; if (a[i]) return a[i]; const m = M[n], r = m[5] || ac.sampleRate, d = new Float32Array(m[3] * r | 0), e = r * .008 | 0; let p = 1e-6, l = d.length; m[4](kit(d, r), i); for (let q = 0; q < l; q++) p = max(p, abs(d[q])); while (l > e * 2 && abs(d[l - 1]) < p * .002) l--; const b = ac.createBuffer(1, l, r); for (let q = 0; q < l; q++) d[q] *= min(1, (l - q) / e) / p; b.getChannelData(0).set(d.subarray(0, l)); return a[i] = b; }
+export function write(n, i, rate) { const m = M[n], r = m[5] || rate, d = new Float32Array(m[3] * r | 0), e = r * .008 | 0; let p = 1e-6, l = d.length; m[4](kit(d, r), i); for (let q = 0; q < l; q++) p = max(p, abs(d[q])); while (l > e * 2 && abs(d[l - 1]) < p * .002) l--; for (let q = 0; q < l; q++) d[q] *= min(1, (l - q) / e) / p; return [d.slice(0, l), r]; }
+const buffer = (d, r) => { const b = ac.createBuffer(1, d.length, r); b.getChannelData(0).set(d); return b; };
+function take(n, i) { const a = made[n] ||= []; return a[i] ||= buffer(...write(n, i, ac.sampleRate)); }
 const pickOne = (key, n) => { let i = R() * n | 0; if (n > 1 && i === prev[key]) i = (i + 1 + (R() * (n - 1) | 0)) % n; return prev[key] = i; }; // never the same take twice in a row
 function shot(b, t, v, rate, off = 0) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); g.connect(cur.in); s.start(t, off); cur.end = max(cur.end, t + (b.duration - off) / rate); }
 
@@ -134,7 +137,7 @@ export function play(n, v = 1, pan = 0) {
 }
 
 /* Lola's lines: a recording if there is one, then the device's own Filipino voice, then the made one. One line at a time */
-let talk = null, utter = null, bad = 0; const NOFIL = /Android/i.test(navigator.userAgent), TTS = window.speechSynthesis; // Android lists voices it does not have and then reads in English, and a page cannot tell
+let talk = null, utter = null, bad = 0; const NOFIL = /Android/i.test(navigator.userAgent), TTS = globalThis.speechSynthesis; // Android lists voices it does not have and then reads in English, and a page cannot tell
 const LOLA = false; // no spoken Lola for now, captions only
 const filipino = () => { if (!LOLA || !TTS || NOFIL || bad > 1) return null; const a = TTS.getVoices().filter(q => /^(fil|tl)([-_]|$)/i.test(q.lang)); return a.find(q => /blessica|female/i.test(q.name)) || a.find(q => !/angelo|\bmale/i.test(q.name)) || null; };
 export function hush() { if (talk && ac) { const t = ac.currentTime; if (talk.end > t) { talk.in.gain.setTargetAtTime(0, t, .015); talk.end = t + .08; } } talk = null; if (utter) { utter.dead = true; utter = null; TTS.cancel(); } }
