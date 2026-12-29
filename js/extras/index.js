@@ -1,6 +1,6 @@
 // Extras: things that only happen in this house. Each feature is one file that returns hooks; this file runs them and decides when the big events happen.
 // Hooks, all optional: reset() start(G) phase(p) pre(dt) step(dt) bot(b, dt) control(I, dt) camera(cam, dt) frame(dt, t) map(ctx) key(code) use(me) verbs{} events{}
-const NAMES = ['lola', 'power', 'karaoke', 'skills', 'cat', 'jeep'];
+const NAMES = ['lola', 'power', 'karaoke', 'skills', 'cat', 'jeep', 'smoke', 'win'];
 // Seconds after the plane takes off, and what may happen then. One big event at a time; a late one waits its turn.
 const PLAN = [[38, 'fan'], [62, 'lola'], [104, 'brownout'], [140, 'lola'], [172, 'fan'], [196, 'sweep']];
 

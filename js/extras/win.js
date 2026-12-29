@@ -1,0 +1,161 @@
+// The last one standing: slow motion, a budots on the sala floor, confetti, and one lechon manok.
+import { group, V, at, cyl, ball, box, limb, torus, lathe } from '../kit.js';
+import { vcGeo, vcMat } from '../guns.js';
+import { ik } from '../figures.js';
+import { pushOut } from '../world.js';
+import { SUN, WIN } from '../sala.js';
+
+const SLOW = 1.15, DROP = 2.7, BEAT = 2.25, N = 150; // real seconds after the last kill, beats a second
+const { sin, cos, min, max, abs, hypot, PI, random: R, floor, atan, tan, sqrt, exp } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), ease = (x, a = 0, b = 1) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wrap = q => Math.atan2(sin(q), cos(q)), mix = (a, b, k) => a + (b - a) * k, fr = x => x - floor(x);
+
+/* ---------- the chicken and its plate ---------- */
+function lechon(X) {
+  const { THREE } = X, c = (h, r = .35) => new THREE.MeshStandardMaterial({ color: h, roughness: r }), skin = c('#8a3a10', .24), dark = c('#5a1f08', .26), bone = c('#efe0bd', .6), string = c('#d9c08a', .9), leaf = c('#2c7a30', .42), plate = c('#efe9dc', .22), rim = c('#b81c18', .3), wood = c('#c99b56', .7), green = c('#7dbb3c', .4), sauce = c('#1d0d07', .12), chili = c('#d5231b', .25), bowl = c('#f4efe4', .25);
+  const lump = (r, fn, m, n = 40) => { // a ball pulled into shape, with its seam closed again
+    const g = new THREE.SphereGeometry(r, n, Math.round(n * .7)), p = g.attributes.position, v = V(0, 0, 0); for (let i = 0; i < p.count; i++) { fn(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); const q = g.attributes.normal, w = n + 1, h = q.count / w; for (let j = 0; j < h; j++) { const a = j * w, b = a + n; if (j === 0 || j === h - 1) { v.set(0, 0, 0); for (let i = 0; i <= n; i++) v.add(V(0, 0, 0).fromBufferAttribute(q, a + i)); } else v.fromBufferAttribute(q, a).add(V(0, 0, 0).fromBufferAttribute(q, b)); v.normalize(); if (j === 0 || j === h - 1) for (let i = 0; i <= n; i++) q.setXYZ(a + i, v.x, v.y, v.z); else { q.setXYZ(a, v.x, v.y, v.z); q.setXYZ(b, v.x, v.y, v.z); } } return new THREE.Mesh(g, m); };
+  const b = group(), d = group(), bump = p => .018 * sin(p.x * 13 + p.z * 7) * sin(p.y * 11 - p.z * 9);
+  b.add(at(lump(1, p => { const t = p.z, ax = abs(p.x), br = exp(-((ax - .42) ** 2) / .09) * exp(-((t + .3) ** 2) / .32) * max(0, p.y), k = 1 - .3 * ease(t, .1, 1) - .12 * ease(-t, .6, 1); p.multiplyScalar(1 + bump(p)); p.x *= 1.08 * k; p.y = p.y * .84 * k + br * .3; p.z *= 1.42; }, skin, 54), 0, 1.1, -.1)); // breast to the back, tail to +z
+  for (const s of [-1, 1]) {
+    b.add(at(lump(.62, p => { p.multiplyScalar(1 + bump(p) * 1.6); p.x *= .72; p.z *= 1.28; }, skin, 30), s * .86, 1.12, .62, -.62, s * -.16)); // thigh
+    const k = V(s * .92, 1.42, 1.18), e = V(s * .36, 2.02, 1.86), n = V(s * .27, 2.16, 2.03); b.add(limb(V(s * .92, 1.2, .72), k, .44, .36, skin, 18), limb(k, e, .36, .15, skin, 18), limb(e, n, .085, .085, bone, 10), at(ball(.135, bone, 12), n.x + s * .05, n.y + .05, n.z + .02), at(ball(.135, bone, 12), n.x - s * .06, n.y + .07, n.z + .04)); // drumstick, up and in
+    b.add(limb(V(s * .92, 1.45, -.62), V(s * 1.3, .98, -.1), .27, .21, skin, 14), limb(V(s * 1.3, .98, -.1), V(s * 1.06, 1.16, -.86), .2, .13, dark, 14), limb(V(s * 1.06, 1.16, -.86), V(s * .74, 1.5, -1.1), .12, .05, dark, 10)); // wing, tucked
+  }
+  b.add(at(torus(.36, .05, string, 24, 2 * PI, 8), 0, 1.98, 1.8, .7), at(cyl(.085, .085, 6.1, wood, 10), 0, 1.2, .1, PI / 2 - .035), at(cyl(.005, .085, .4, wood, 10), 0, 1.31, -3.12, -PI / 2 - .035)); for (let i = 0; i < 7; i++) b.add(limb(V((i - 3) * .07, 1.02, 1.05), V((i - 3) * .15, 1 + (i % 3) * .1, 1.75 + (i * 7 % 4) * .1), .05, .022, green, 6)); // string, bamboo stick, tanglad
+  d.add(at(lathe([[0, 0], [1.7, 0], [2.5, .3], [2.74, .36], [2.7, .42], [2.45, .37], [1.7, .12], [0, .12]], plate, 56), 0, 0, 0), at(torus(2.62, .05, rim, 56, 2 * PI, 8), 0, .41, 0, PI / 2));
+  const blade = (L, w, x, z, ry, y) => { const g = new THREE.PlaneGeometry(2, 2, 10, 26).rotateX(-PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i), t = p.getZ(i), r = L * t, W = w * sqrt(max(0, 1 - abs(t) ** 2.6)) * (1 + .05 * sin(t * 23)); p.setXYZ(i, u * W, .11 * abs(u) + .2 * ease(hypot(u * W, r), 1.5, 2.6) + .025 * sin(t * 26) * abs(u), r); } g.computeVertexNormals(); return at(new THREE.Mesh(g, leaf), x, y, z, 0, ry); };
+  d.add(blade(3.1, .95, -.55, 0, .5, .2), blade(3.05, .9, .6, .1, -.75, .23), blade(2.9, .85, 0, .1, 1.5, .26));
+  d.add(at(lathe([[0, 0], [.36, 0], [.56, .34], [.52, .36], [.34, .1], [0, .1]], bowl, 28), 1.72, .42, 1.25), at(cyl(.47, .44, .04, sauce, 24), 1.72, .7, 1.25)); for (let i = 0; i < 4; i++) d.add(at(cyl(.075, .075, .05, chili, 10), 1.72 + cos(i * 1.9) * .24, .74, 1.25 + sin(i * 1.9) * .24, .2 * i)); for (const [x, z] of [[-1.75, 1.2], [-1.35, 1.65]]) d.add(at(lathe([[0, 0], [.2, .04], [.3, .2], [.31, .3], [0, .3]], green, 18), x, .42, z, .3), at(cyl(.26, .26, .03, c('#d9e58a', .35), 18), x, .72, z + .09, .3));
+  const paint = g => { const p = g.attributes.position, n = g.attributes.normal, k = g.attributes.color; for (let i = 0; i < p.count; i++) { const [r, q] = [k.getX(i), k.getY(i)], x = p.getX(i), y = p.getY(i), z = p.getZ(i); let f = 1; if (r > q * 4 && r < q * 12) { const w = sin(x * 5.1 + z * 2.3) * sin(y * 4.3 - z * 3.1) + .6 * sin(x * 11 - y * 9 + z * 7); f = 1 + .22 * w - .42 * ease(n.getY(i), .55, 1) * ease(y, 1.5, 2) + .5 * ease(-n.getY(i), 0, .8); } else if (q > r * 1.5 && k.getZ(i) < q * .4 && y < .6) f = 1 + .28 * sin(x * 16 + z * 9) ; k.setXYZ(i, r * f, q * f * (f > 1 ? 1.08 : .94), k.getZ(i) * f); } return g; };
+  return [paint(vcGeo(b)), paint(vcGeo(d))];
+}
+
+/* ---------- the dance: three moves of eight beats, written as places for hips, toes and hands ---------- */
+// 0 hips x y z, 3 hips turn x y z, 6 torso x y z, 9 head x y z, 12 right toe x z, lift, turn out, knee out, 17 left toe, 22 right hand, 25 left hand, 28 body turn. Left is +x, forward is +z.
+const STYLE = { jepoy: { dip: 1, sway: 1, hop: 1, arm: 1, lean: 0 }, marites: { dip: .8, sway: 1.35, hop: .85, arm: 1.15, lean: -.06 }, tito: { dip: 1.15, sway: .85, hop: .7, arm: .85, lean: -.1 }, guard: { dip: 1, sway: .8, hop: 1.1, arm: .95, lean: -.04 }, nena: { dip: .85, sway: 1.15, hop: .8, arm: 1, lean: .05 } };
+const soft = x => Math.sign(x) * abs(x) ** .65, up4 = q => 4 * q * (1 - q);
+function budots(b, st, o) { // deep squat, knees flapping, arms paddling
+  const w = soft(cos(PI * b)), w2 = soft(cos(PI * (b - .12))), dn = .5 + .5 * cos(2 * PI * b), flap = .02 + .34 * cos(2 * PI * b), th = PI * (b - .1), side = ease(fr(b / 8) * 8, 3.7, 4.3), A = st.arm;
+  o[0] = .24 * w * st.sway; o[1] = 2 - (.12 + .34 * dn) * st.dip; o[2] = -.32; o[3] = .16; o[4] = .22 * w; o[5] = -.1 * w * st.sway; o[6] = .3 + st.lean + .07 * dn; o[7] = -.42 * w2; o[8] = .16 * w2; o[9] = .1 * dn - .05; o[10] = 0; o[11] = .15 * w2;
+  const tap = side * .3; for (const [i, s] of [[12, -1], [17, 1]]) { const q = max(0, -s * w) * tap; o[i] = s * .92; o[i + 1] = .42; o[i + 2] = q; o[i + 3] = .5; o[i + 4] = flap * st.dip; }
+  for (const [i, s, f] of [[22, -1, 0], [25, 1, PI]]) { const a = th + f, px = s * (.5 + .22 * sin(a)), py = 1.06 + .5 * A * cos(a), pz = .84 + .3 * sin(a), k = cos(PI * (b - .08)); o[i] = mix(px, s * .34 + .42 * k * A, side); o[i + 1] = mix(py, .82 + .3 * abs(k) + .12 * s * k, side); o[i + 2] = mix(pz, .92 - .1 * abs(k), side); } o[28] = 0;
+}
+function lundag(b, st, o) { // squash, jump, arms up; a star and a tuck in turn
+  const p = fr(b), n = floor(b), s0 = n % 2 ? 1 : -1, G = .34, air = p > G, q = (p - G) / (1 - G), h = air ? up4(q) * .95 * st.hop : 0, sq = air ? 0 : sin(PI * p / G), star = n % 2 ? sin(PI * clamp(q)) * air : 0, tuck = n % 2 ? 0 : sin(PI * clamp(q)) * air, lag = air ? ease(q, -.12, .3) : 1 - ease(p, -.02, .2), A = st.arm;
+  o[0] = 0; o[1] = 2.26 + h - .62 * sq * st.dip; o[2] = -.18 * sq; o[3] = .1 * sq; o[4] = s0 * .3 * cos(PI * p); o[5] = 0; o[6] = -.06 + .36 * sq; o[7] = o[4] * .4; o[8] = 0; o[9] = -.1 * lag + .12 * sq; o[10] = 0; o[11] = .1 * s0 * cos(PI * p);
+  for (const [i, s] of [[12, -1], [17, 1]]) { o[i] = s * (.56 + .5 * star); o[i + 1] = .4 + .25 * tuck; o[i + 2] = h * (.92 - .42 * star) + .4 * tuck; o[i + 3] = .3; o[i + 4] = .12 + .28 * star + .22 * tuck; }
+  for (const [i, s] of [[22, -1], [25, 1]]) { o[i] = s * (.78 + .22 * star - .1 * lag) * A; o[i + 1] = mix(1.42, 2.6, lag) + .06 * s * sin(PI * 4 * p); o[i + 2] = mix(.6, .16, lag); } o[28] = 0;
+}
+function kembot(b, st, o, id) { // sway four beats, a spin in two hops, then the pose
+  const w = cos(PI * b), w2 = cos(PI * (b - .16)), dn = .5 + .5 * cos(2 * PI * b), k = ease(b, 3.7, 4.2), A = st.arm; const z = clamp(b - 4, 0, 1.999), q = clamp((fr(z) - .16) / .68), h = b > 4 && b < 6 ? up4(q) * .34 : 0, e = ease(b, 5.8, 6.15), hit = b > 6 ? abs(sin(PI * (b - 6))) ** 1.5 * (b < 7.4) : 0, S = (1 - k) * st.sway;
+  o[0] = .5 * w * S + .26 * e; o[1] = 2.2 - .15 * dn * (1 - k) * st.dip + h - .26 * hit * st.dip - .1 * e; o[2] = -.06; o[3] = 0; o[4] = .2 * w * S; o[5] = -.22 * w * S - .13 * e; o[6] = .04 + st.lean * .5; o[7] = -.3 * w2 * S; o[8] = .32 * w2 * S + .17 * e; o[9] = -.03 + .1 * hit; o[10] = 0; o[11] = .16 * w2 * S - .16 * e;
+  for (const [i, s] of [[12, -1], [17, 1]]) { const free = max(0, -s * w) * (1 - k); o[i] = s * (.6 - .1 * k); o[i + 1] = .4 + .12 * free; o[i + 2] = h * .95 + .05 * free; o[i + 3] = .3; o[i + 4] = .08 - .3 * free * st.sway + .12 * e * (s < 0); }
+  o[22] = mix(-.95 + .5 * w2 * A, -1.5, k); o[23] = mix(1.75 + .42 * w2 * A, 1.3 + .3 * sin(b * 5), k); o[24] = .42; o[25] = mix(.95 + .5 * w2 * A, 1.5, k); o[26] = mix(1.75 - .42 * w2 * A, 1.3 - .3 * sin(b * 5), k); o[27] = .42;
+  if (e > 0) { const y = .1 * hit, P = { jepoy: [-.74, .16, .2, 1.72, 1.3 + y, .95], guard: [-.36, 1.98 - y * .4, .52, .78, -.1, .12], marites: [-.72, .16 + y, .16, .72, .16 + y, .16], tito: [-1.02, 1.98 + y, .16, 1.02, 1.98 + y, .16], nena: [-.1 - y * 2, 1.28, .78, .1 + y * 2, 1.28, .78] }[id]; for (let i = 0; i < 6; i++) o[22 + i] = mix(o[22 + i], P[i], e); }
+  o[28] = b < 4 || b > 6 ? 0 : (floor(z) + ease(q)) * PI;
+}
+const MOVES = [budots, lundag, kembot];
+
+export default function (X) {
+  const { THREE, bvh } = X, Q = () => new THREE.Quaternion(), mat = vcMat(.35), [bg, dg] = lechon(X), bird = new THREE.Mesh(bg, mat), dish = new THREE.Mesh(dg, mat); for (const m of [bird, dish]) { m.castShadow = m.receiveShadow = true; m.visible = false; X.add(m); }
+  const bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(.34, .2), new THREE.MeshStandardMaterial({ side: 2, roughness: .5 }), N), o3 = new THREE.Object3D(), P = [], cols = ['#ffc93c', '#d3281f', '#1d7f51', '#1d55a8', '#e8709b', '#fff6e6'].map(c => new THREE.Color(c)); for (let i = 0; i < N; i++) { bits.setColorAt(i, cols[i % 6]); P.push({}); } bits.frustumCulled = false; bits.visible = false; X.add(bits);
+  const steam = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.6).translate(0, 1.8, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec2 u;uniform float t,k;void main(){float a=0.;for(int i=0;i<3;i++){float f=float(i),y=fract(u.y),x=u.x-.5-(f-1.)*.2-sin(y*(6.+f)-t*2.+f*2.1)*(.03+.08*y);a+=smoothstep(.05+.09*y,0.,abs(x))*smoothstep(0.,.2,y)*pow(1.-y,1.3)*(.7+.3*sin(t*1.3+f*2.));}gl_FragColor=vec4(1.,.97,.9,a*k);}' })); steam.visible = false; steam.frustumCulled = false; steam.userData.ghost = true; X.add(steam);
+  const el = X.$('win'), S = V(0, 0, 0), p0 = V(0, 0, 0), q0 = Q(), q1 = Q(), SR = V(-.6, 1.26, 0), SL = V(.6, 1.26, 0), PR = V(-1, -.75, -.35), PL = V(1, -.75, -.35), hR = V(0, 0, 0), hL = V(0, 0, 0), tg = V(0, 0, 0), va = V(0, 0, 0), vb = V(0, 0, 0);
+  let s = -1, f0 = 60, best = null, job = null, B = null, by = -1, bv = 0, jy = 0, jv = 0, land = 0, tA = 0, held = false, roof = 9, wob = 0, joy = 0, go = 0;
+  X.slow = 1;
+  X.addSound('birdland', (t, v, p, { hiss, tone }) => { tone(t, .2, 150, 50, .8 * v, p); hiss(t, .1, 1200, 400, .4 * v, p); tone(t + .02, .5, 1900, 1880, .12 * v, p, 'triangle'); });
+
+  /* ---------- where to dance and where to film from ---------- */
+  const T3 = [bvh, bvh.cloth, bvh.leaf].filter(Boolean), por = () => innerWidth < innerHeight;
+  const seg = (ax, ay, az, bx, by, bz) => { const dx = bx - ax, dy = by - ay, dz = bz - az, d = hypot(dx, dy, dz); if (d < .02) return false; for (const t of T3) if (t.ray(ax, ay, az, dx / d, dy / d, dz / d, d, true)) return true; for (const p of X.G.props) if (p.ray?.(ax, ay, az, dx / d, dy / d, dz / d, d)) return true; return false; };
+  const roomy = (x, y, z, r) => { for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]]) if (seg(x, y, z, x + a * r, y + b * r, z + c * r)) return false; return true; };
+  const down = (x, y, z, m = 40) => bvh.ray(x, y, z, 0, -1, 0, m)?.y, upTo = (x, y, z, m = 30) => min(bvh.ray(x, y, z, 0, 1, 0, m)?.d ?? m, bvh.cloth.ray(x, y, z, 0, 1, 0, m)?.d ?? m);
+  function view(p, a, d, h) { const sa = sin(a), ca = cos(a), x = p.x + sa * d, y = p.y + h, z = p.z + ca * d; if (abs(x) > 246 || abs(z) > 196 || seg(p.x, p.y + 3.8, p.z, x, y, z) || !roomy(x, y, z, .9)) return -1; let n = 0; for (const [r, t] of [[0, 4.6], [0, 2.4], [-1.5, 3.4], [1.5, 3.4], [-.9, .6], [.9, .6], [0, 6.4]]) if (!seg(x, y, z, p.x + ca * r, p.y + t, p.z - sa * r)) n++; return n; }
+  function table(p, a) { // flat, free floor for the plate, on the side the title leaves empty
+    const sa = sin(a), ca = cos(a); for (const [f, r, k] of por() ? [[1.5, 2.6, .64], [2.2, 2.4, .64], [.7, 2.9, .64]] : [[.6, 3.65, .86], [1.5, 3.4, .86], [0, 3.8, .86], [-1.2, 3.8, .86], [.8, 3, .62], [2, 2.7, .62]]) { const x = p.x + sa * f + ca * r, z = p.z + ca * f - sa * r; if (seg(p.x, p.y + 1.3, p.z, x, p.y + 1.3, z)) continue; let hi = -99, ok = true; for (let i = 0; i < 9 && ok; i++) { const q = i ? 2.5 * k : 0, g = down(x + cos(i * PI / 4) * q, p.y + 2.6, z + sin(i * PI / 4) * q, 4); if (g === undefined || abs(g - p.y) > .7) ok = false; else hi = max(hi, g); } if (!ok || !roomy(x, hi + 1.3, z, 1.45 * k)) continue; const c = upTo(x, hi + .2, z); if (c < 4) continue; return { x, y: hi, z, h: min(26, c - 3), k }; } return null;
+  }
+  const cam0 = (p, c) => { const dx = p0.x - p.x, dz = p0.z - p.z, r = hypot(dx, dz); return { a: r < 1.6 ? c.a : Math.atan2(dx, dz), r, h: p0.y - p.y }; };
+  const along = (c, u, o) => { const k = c.way; if (!k) return o.set(c.x + sin(c.a) * c.d, c.y + c.h, c.z + cos(c.a) * c.d); if (k.line) return o.set(mix(p0.x, c.x + sin(c.a) * c.d, u), mix(p0.y, c.y + c.h, u), mix(p0.z, c.z + cos(c.a) * c.d, u)); const a = k.a + k.da * u, r = mix(k.r, c.d, u) * (1 - (k.dip || 0) * sin(PI * u)); return o.set(c.x + sin(a) * r, c.y + mix(k.h, c.h, u) + (k.up || 0) * sin(PI * u), c.z + cos(a) * r); };
+  function way(c) { const z = cam0(c, c), da = wrap(c.a - z.a), o = { ...z, da: da - Math.sign(da) * 2 * PI }, list = [{ ...z, da }, { line: 1, da: 1 }, { ...z, da, dip: .55 }, { ...z, da, up: 4 }]; if (abs(o.da) < 4.2) list.push(o, { ...o, dip: .55 }); if (z.r < 1.6) list.splice(0, 9, { line: 1, da: 0 }); for (const k of list) { const t = { ...c, way: k }; let ok = true; va.copy(p0); for (let i = 1; i <= 16 && ok; i++) { along(t, i / 16, vb); if (seg(va.x, va.y, va.z, vb.x, vb.y, vb.z) || i > 3 && !roomy(vb.x, vb.y, vb.z, .3) || z.r > 2 && hypot(vb.x - c.x, vb.z - c.z) < 1.8) ok = false; va.copy(vb); } if (ok) return k; } return null; }
+  function* scout(me) { // the clearest view near the winner; a few steps at a time, so the slow motion stays smooth
+    const go = upTo(S.x, S.y + 1, S.z) < 4.2 ? [] : [[0, 0]], last = go.length ? [] : [[0, 0]]; for (const r of [4, 8, 12]) for (let i = 0; i < 10; i++) go.push([r, i / 10 * 2 * PI + r]); go.push(...last); let top = -99, ring = 0;
+    for (const [r, t] of go) {
+      if (r !== ring) { if (top > 16) break; ring = r; } const p = { x: S.x + cos(t) * r, y: S.y, z: S.z + sin(t) * r };
+      if (r) { // on foot when the floor is level, else one jump, for instance out of a sungka hole
+        const q = { x: p.x, y: S.y + 6.6, z: p.z }, g = pushOut(q, .62, 4.9); if (hypot(q.x - p.x, q.z - p.z) > .05 || g > S.y + 7.8 || g < S.y - 14 || down(p.x, g + 1.5, p.z, 2.6) === undefined) continue; p.y = g; let ok = abs(g - S.y) < 1.2 && !seg(S.x, S.y + 1.7, S.z, p.x, S.y + 1.7, p.z); for (let i = 1; i < r && ok; i++) { const m = { x: mix(S.x, p.x, i / r), y: S.y, z: mix(S.z, p.z, i / r) }, x = m.x, z = m.z; if (abs(pushOut(m, .62, 3.4) - S.y) > 1.2 || hypot(m.x - x, m.z - z) > .05) ok = false; }
+        if (!ok) { const h = max(g, S.y); if (upTo(S.x, S.y + 1, S.z) < h - S.y + 7 || seg(S.x, h + 1.4, S.z, p.x, h + 1.4, p.z) || seg(S.x, h + 5, S.z, p.x, h + 5, p.z)) continue; p.leap = true; } }
+      const head = upTo(p.x, p.y + 1, p.z) + 1; if (head < 5.2 && r) continue; let mess = 0; for (let i = 0; i < 6; i++) if (!(abs(down(p.x + cos(i * PI / 3) * 1.05, p.y + min(5.4, head - .2), p.z + sin(i * PI / 3) * 1.05, 9) - p.y) < .7)) mess++; if (r && mess > 1) continue; const c0 = cam0(p, { a: X.look.yaw });
+      for (let i = 0; i < 20; i++) { const a = c0.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * PI / 10; let c = null; for (const d of [13, 10.5, 8.5, 6.8, 5.2, 4]) { yield; for (const h of [1.9 + d * .22, 2.6]) { let n = 9; for (const e of [0, -.24, .24]) { n = min(n, view(p, a + e, d, h)); if (n < 4) break; } if (n >= 4) { c = { ...p, a, d, h, n }; break; } } if (c) break; }
+        if (c) { let v = c.n + c.d * .4 - r * .2 - abs(wrap(a - c0.a)) * .5 - max(0, 7.6 - head) * 1.6 - mess * 1.4; if (v + 8 > top) { c.B = table(p, a); if (c.B) v += 3; if (v + 5 > top) { c.way = way(c); if (c.way) v += 5 - abs(c.way.da) * .4; } if (v > top) { top = v; best = c; best.roof = head; best.score = v; best.far = r; } } } yield; }
+    }
+  }
+  function begin() {
+    const me = X.me, G = X.G; s = 0; me.ride?.off?.(me); me.ride = null; me.climb = null; me.slide = me.heal = me.reload = me.slideQ = me.melee = 0; me.crouch = false; document.body.classList.add('won'); if (!X.calm) X.slow = .22;
+    const q = { x: me.x, y: me.y, z: me.z, vx: me.vx, vy: me.vy, vz: me.vz }; for (let i = 0; i < 240; i++) if (glide(q, 1 / 60)) break; S.set(q.x, q.y, q.z); best = null; job = scout(me); tA = 0; held = false; B = null; by = -1; land = joy = go = 0; // S: where the winner comes to a stop
+  }
+  function glide(a, dt) { const k = exp(-7 * dt); a.vx *= k; a.vz *= k; a.x += a.vx * dt; a.z += a.vz * dt; const g = pushOut(a, .62, 4.9); a.vy -= 52 * dt; a.y += a.vy * dt; const on = a.y <= g; if (on) { a.y = g; a.vy = 0; } a.ground = on; return on && hypot(a.vx, a.vz) < .1; }
+  const stage = { step(a, dt) { // nobody pushes the winner about any more; if the spot is cramped, run out to a better one
+    a.px = a.pz = 0; if (a.air) return; const c = best; if (c && !job && s > .98) { if (c.leap && tA < 1) { if (!tA) c.from = { x: a.x, y: a.y, z: a.z }; tA = min(1, tA + dt / .5); const f = c.from, u = tA, w = ease(u, .1, 1); a.x = mix(f.x, c.x, w); a.z = mix(f.z, c.z, w); a.y = mix(f.y, c.y, u) + (6 + abs(c.y - f.y) * 1.5) * 2 * u * (1 - u); a.vx = a.vy = a.vz = 0; a.ground = u >= 1; a.yaw = Math.atan2(f.x - c.x, f.z - c.z); return; } const dx = c.x - a.x, dz = c.z - a.z, d = hypot(dx, dz); if (d > .25 && tA < 4) { const v = min(19, d / max(dt, .004), 5 + d * 3.5); a.vx = dx / d * v; a.vz = dz / d * v; a.x += a.vx * dt; a.z += a.vz * dt; if (d > 1) a.yaw = Math.atan2(-dx, -dz); const g = pushOut(a, .62, 3.4); a.vy -= 52 * dt; a.y = max(g, a.y + a.vy * dt); if (a.y === g) a.vy = 0; a.ground = true; tA += dt; return; } a.yaw += wrap(c.a + PI - a.yaw) * (1 - exp(-dt * 9)); } glide(a, dt); } };
+  const plan = all => { const t = performance.now(); while (job && (all || performance.now() - t < (best ? 3 : 6))) if (job.next().done || best && s > (best.B ? .95 : 1.25)) { job = null; if (!best) best = { x: S.x, y: S.y, z: S.z, a: X.look.yaw, d: 4, h: 3, roof: 9 }; B = best.B || null; roof = best.roof; held = !B; start(); } };
+  function start() { const c = best, r = [cos(c.a), -sin(c.a)]; for (let i = 0; i < N; i++) { const p = P[i], k = i % 2 ? 1 : -1, j = i % 5; Object.assign(p, { x: c.x + r[0] * k * 6 + R(), y: c.y + 1, z: c.z + r[1] * k * 6 + R(), vx: -r[0] * k * (2 + R() * 7) + (R() - .5) * 5, vy: 17 + R() * 15, vz: -r[1] * k * (2 + R() * 7) + (R() - .5) * 5, r: R() * 7, w: 3 + R() * 8, g: null, t: j < 3 && !X.calm ? SLOW + R() * .25 : SLOW + .8 + R() * 7, rain: j > 2 || X.calm }); } }
+
+  /* ---------- dancing ---------- */
+  const po = new Float64Array(29), pa = new Float64Array(29), qH = Q(), qS = Q(), qT = Q(), qF = Q(), qK = Q(), eu = new THREE.Euler(0, 0, 0, 'YXZ'), J = V(0, 0, 0), K = V(0, 0, 0), dn = V(0, 0, 0), zz = V(0, 0, 0), xx = V(0, 0, 0), m4 = new THREE.Matrix4(), hips = V(0, 0, 0), L1 = 1.2, SOLE = 1.33;
+  function pose(bt, id) { const st = STYLE[id], c = bt % 24, k = floor(c / 8), b = c - k * 8, w = ease(b, 7.45, 8); MOVES[k](b, st, po, id); if (w > 0) { MOVES[(k + 1) % 3](b - 8, st, pa, id); for (let i = 0; i < 28; i++) po[i] = mix(po[i], pa[i], w); const l = .2 * sin(PI * w); po[14] += l; po[19] += l; po[1] += l * .8; } return po; }
+  // the shin carries the foot, so the shin is found first: heel up or down until the thigh fits, toes on the floor
+  const shin = (o, i, q, f) => { eu.set(f, q * o[i + 3], -q * o[i + 4], 'YXZ'); qF.setFromEuler(eu); let m = 9; for (const x of [-.14, .14]) for (const z of [-.23, .43]) { va.set(x, -SOLE, z).applyQuaternion(qF); m = min(m, va.y); } va.set(0, -SOLE, .43).applyQuaternion(qF); return K.set(o[i] - va.x, o[i + 2] + .015 - m, o[i + 1] - va.z); };
+  const turnTo = (b, q, u) => { if (u >= 1) b.quaternion.copy(q); else b.quaternion.slerp(q, u); };
+  function dance(t, u) {
+    const F = X.me.fig, b = F.bone, calm = X.calm, o = pose(calm ? (t * BEAT * .5) % 8 : t * BEAT, F.id), low = clamp((7.4 - roof) / 2.4), hop = joy > 0 ? up4(clamp(1 - joy / .42)) * .55 : 0; let spin = o[28];
+    if (calm) { o[14] = o[19] = 0; o[1] = mix(o[1], 1.9, .5); o[0] *= .6; }
+    if (low > 0) { const over = max(0, o[1] - (2.2 - low * .85)); o[1] -= over; o[14] = max(0, o[14] - over); o[19] = max(0, o[19] - over); for (const i of [23, 26]) o[i] = min(o[i], 2.6 - low * 1.3); o[6] += low * .3; }
+    if (hop) { o[1] += hop; o[14] += hop; o[19] += hop; }
+    if (held && s > DROP - .5) { const y = roof > 8.6 ? 2.25 : .4, z = roof > 8.6 ? .35 : 1.05, w = ease(s, DROP - .5, DROP); [-.62, y, z, .62, y, z].forEach((v, i) => o[22 + i] = mix(o[22 + i], v, w)); for (const i of [4, 7, 8]) o[i] *= 1 - .65 * w; } // no room for the plate: carry it
+    eu.set(o[3], o[4], o[5], 'YXZ'); qH.setFromEuler(eu); hips.set(o[0], o[1], o[2]);
+    for (let n = 0; n < 4; n++) for (const [i, q] of [[12, -1], [17, 1]]) { J.set(q * .25, -.02, 0).applyQuaternion(qH).add(hips); shin(o, i, q, 0); const l = K.distanceTo(J); if (l > L1 - .004) { const e = (J.y - K.y) / l; if (e > .4) hips.y -= (l - L1 + .006) / e; else { o[i + 4] *= .7; o[i] *= .95; } } }
+    b.hips.position.x = mix(b.hips.position.x, hips.x, u); b.hips.position.y = mix(b.hips.position.y, hips.y, u); b.hips.position.z = mix(b.hips.position.z, hips.z, u); turnTo(b.hips, qH, u);
+    for (const [e, i, q] of [['R', 12, -1], ['L', 17, 1]]) { J.set(q * .25, -.02, 0).applyQuaternion(qH).add(hips); let a = -.1, z = 1.35; for (let n = 0; n < 14; n++) { const m = (a + z) / 2; if (shin(o, i, q, m).distanceTo(J) < L1) a = m; else z = m; } shin(o, i, q, a);
+      dn.copy(J).sub(K).normalize(); zz.set(0, 0, 1).applyQuaternion(qF); zz.addScaledVector(dn, -zz.dot(dn)).normalize(); xx.crossVectors(dn, zz); m4.makeBasis(xx, dn, zz); qT.setFromRotationMatrix(m4); qK.copy(qT).invert().multiply(qF); qT.premultiply(qS.copy(qH).invert()); const kn = b['kn' + e]; if (u < 1) kn.rotation.y = kn.rotation.z = 0; turnTo(b['th' + e], qT, u); turnTo(kn, qK, u); }
+    eu.set(o[6], o[7], o[8], 'YXZ'); qT.setFromEuler(eu); turnTo(b.spine, qT, u); const see = clamp(wrap(-spin), -1.15, 1.15); qS.copy(qH).multiply(qT).invert(); const bow = joy > 0 && B ? .5 * sin(PI * clamp(joy / .9)) : 0; eu.set(o[9] + bow * .4, o[10] + see + bow, o[11], 'YXZ'); qS.multiply(qF.setFromEuler(eu)); turnTo(b.head, qS, u); // the face stays level and finds the camera again in a spin
+    ik(b.uaR, b.laR, b.hdR, SR, hR.copy(b.hdR.position).lerp(va.set(o[22], o[23], o[24]), u), PR); ik(b.uaL, b.laL, b.hdL, SL, hL.copy(b.hdL.position).lerp(va.set(o[25], o[26], o[27]), u), PL); b.hdR.quaternion.copy(b.laR.quaternion); b.hdL.quaternion.copy(b.laL.quaternion); F.W.visible = u < .5; F.root.rotation.y += spin * u;
+  }
+
+  /* ---------- the plate lands ---------- */
+  function thud(me) { land = s; wob = 1; joy = .9; jv = 9; jy = .02; if (X.$('end').hidden) el.className = 'on two'; X.sound('birdland', me, 1); for (let i = 0; i < 12; i++) { const a = i / 6 * PI; X.puff(B.x + cos(a) * 2.7, B.y + .25, B.z + sin(a) * 2.7, 2, '#d9bd92', 4); } X.puff(B.x, B.y + 1, B.z, 8, '#ffe3b0', 7); }
+  function serve(dt, me) {
+    if (s < DROP) return; const k = held ? .5 : B.k; if (held) { if (by < 0) { by = 9; bv = 0; if (roof < 8.6 + 9) by = .6; } } else if (by < 0) { by = B.h; bv = -12; }
+    if (by > 0) { bv -= 95 * dt; by += bv * dt; if (by <= 0) { by = 0; if (!land) { if (held) { B = { x: me.x, y: me.y + 5, z: me.z }; } thud(me); if (held) B = null; } } }
+    jv -= 70 * dt; jy += jv * dt; if (jy < 0) { if (jv < -3 && land) jv *= -.38; else jv = 0; jy = 0; } if (!land) jy = min(.5, -bv * .012); wob *= exp(-dt * 4.5); const w = wob * sin((s - land) * 34) * (X.calm ? 0 : 1), sq = land ? 1 - .3 * exp(-(s - land) * 7) * cos((s - land) * 26) : 1.1;
+    if (held) { const b = me.fig.bone; me.fig.root.updateMatrixWorld(true); va.copy(b.hdR.position).add(b.hdL.position).multiplyScalar(.5); va.y += .12; b.spine.localToWorld(va); dish.position.set(va.x, va.y + by, va.z); } else dish.position.set(B.x, B.y + by, B.z);
+    dish.rotation.set(w * .07, best.a + .45, w * .05); dish.scale.setScalar(k); bird.position.copy(dish.position); bird.position.y += (jy + .18) * k; bird.rotation.set(-w * .05, best.a + .45, w * .06); bird.scale.set(k * (1.5 - sq * .5), k * sq, k * (1.5 - sq * .5)); bird.visible = dish.visible = true;
+    steam.visible = land > 0; if (land) { steam.position.copy(bird.position); steam.position.y += 1.7 * k; steam.scale.setScalar(k); const q = steam.material.uniforms; q.t.value = X.calm ? 1 : s; q.k.value = .34 * ease(s, land + .4, land + 1.6) * (1 - .75 * (X.G.dark || 0)); }
+  }
+  let lit = 0; const sl = hypot(SUN.x, SUN.y, SUN.z), sx = -SUN.x / sl, sy = -SUN.y / sl, sz = -SUN.z / sl; // how much sun falls on the winner through the window, 0 to 1, smoothed
+  function sunny() { let n = 0; for (const [h, r] of [[1.6, 0], [3, .4], [3, -.4], [4.2, 0]]) { const x = best.x + cos(best.a) * r, y = best.y + h, z = best.z - sin(best.a) * r, d = (WIN.x - 8 - x) / sx, wy = y + sy * d, wz = z + sz * d; if (d > 0 && wy > WIN.y0 && wy < WIN.y1 && wz > WIN.z0 && wz < WIN.z1 && !bvh.ray(x, y, z, sx, sy, sz, d, true)) n++; } return lit += (n / 4 - lit) * .06; }
+  function paper(dt) {
+    const f = best.y, h = min(12, roof + 4), c = X.cam.position; bits.visible = true; for (let i = 0; i < N; i++) { const p = P[i], wait = s < p.t;
+      if (!wait) { if (p.rain) { p.rain = false; Object.assign(p, { x: best.x + (R() - .5) * 18, y: f + h, z: best.z + (R() - .5) * 18, vx: 0, vy: -1, vz: 0, g: null }); } if (p.y > (p.g ?? f) + .06) { const k = exp(-dt * 1.6); p.vy = max(p.vy - 24 * dt, -3.4); p.vx *= k; p.vz *= k; p.x += (p.vx + sin(s * 2 + p.r) * 1.3) * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += dt * p.w; } else if (p.g === null) p.g = down(p.x, f + 1.2, p.z, 60) ?? f; else { p.y = p.g + .06; if (R() < dt * .25) Object.assign(p, { x: best.x + (R() - .5) * 18, y: f + h, z: best.z + (R() - .5) * 18, vx: 0, vz: 0, vy: -1, g: null }); } }
+      o3.scale.setScalar(wait || hypot(p.x - c.x, p.y - c.y, p.z - c.z) < 2.6 ? 0 : 1); o3.position.set(p.x, p.y, p.z); if (p.g === null || p.y > p.g + .07) o3.rotation.set(p.r, p.r * .7, p.r * .4); else o3.rotation.set(-PI / 2, 0, p.r); o3.updateMatrix(); bits.setMatrixAt(i, o3.matrix); } bits.instanceMatrix.needsUpdate = true;
+  }
+  const lolaNow = () => X.G.hook?.list?.find(f => f.name === 'lola');
+  function tidy() { const m = lolaNow()?.L?.slips, k = 1 - ease(s, .3, SLOW); if (!m || !m.count) return; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, m4); va.setFromMatrixPosition(m4); if (hypot(va.x - S.x, va.z - S.z) < 32 && abs(va.y - S.y) < 8) m.setMatrixAt(i, m4.scale(vb.setScalar(max(.001, k)))); } m.instanceMatrix.needsUpdate = true; } // her slippers make room for the dance floor
+  function lola(dt) { const v = lolaNow()?.v; if (!v) return; v.throws = 99; if (v.th && !v.th.out) v.th = null; if (v.st && v.st.t < 1.4) v.st = null; if (v.u >= 1) { if (v.S.length > v.i) v.S = v.S.slice(0, v.i); for (const f of v.foot) f.rise = max(0, f.rise - dt / .25); } } // she puts her foot down and watches
+
+  return {
+    bird, get v() { return { s, best, held, job, land }; },
+    reset() { s = -1; X.slow = 1; job = best = B = null; land = go = lit = 0; by = -1; bird.visible = dish.visible = steam.visible = bits.visible = false; el.className = ''; document.body.classList.remove('won'); for (const id in X.figs) for (const f of X.figs[id]) { f.W.visible = true; f.bone.hips.position.x = 0; f.bone.knR.rotation.set(0, 0, 0); f.bone.knL.rotation.set(0, 0, 0); } },
+    pre() { if (s >= 0 && X.G?.won) X.me.ride = stage; }, step(dt) { if (s >= 0 && X.G.won) lola(dt); },
+    camera(cam, dt) {
+      const G = X.G; if (!G) return; if (!G.won) { p0.copy(cam.position); q0.copy(cam.quaternion); f0 = cam.fov; return; } if (s < 0) begin(); s += dt; const me = X.me, calm = X.calm; me.ride = null; plan(s > 1.6 || calm); X.slow = calm ? 1 : mix(.22, 1, ease(s, SLOW, SLOW + .3));
+      const c = best, cut = calm || c && !c.way, u = !c || job ? 0 : cut ? +(s > (calm ? .4 : SLOW)) : ease(s, .7, 3), asp = innerWidth / innerHeight, pt = asp < 1; if (cut && !calm && u && el.className === '') el.className = 'on flash';
+      cam.position.copy(p0); cam.quaternion.copy(q0); let fov = f0; if (u > 0) {
+        const k = X.$('wide').getAttribute('aria-pressed') === 'true' ? .24 : 0, H = (pt ? max(13, 6.2 / asp) : max(8.3, 15.4 / asp)) / (1 - k / 2), F2 = clamp(atan(H / 2 / c.d) * 2, .5, 1.36), ex = pt ? -.155 : .075, ey = pt ? .075 : -.07, w = 2 * (1 - k + 2 * k * (ex * ex + ey * ey)), o = calm ? 0 : sin((s - SLOW) * .42) * .22 * u, tn = tan(F2 / 2); along(c, u, va); va.x -= c.x; va.z -= c.z; cam.position.set(c.x + va.x * cos(o) + va.z * sin(o), va.y + (land && !calm ? .16 * exp(-(s - land) * 7) * sin((s - land) * 40) : 0), c.z + va.z * cos(o) - va.x * sin(o));
+        cam.lookAt(tg.set(c.x, c.y + 2.75, c.z)); cam.rotateY(atan(ex * w * tn * asp)); cam.rotateX(-atan(ey * w * tn)); q1.copy(cam.quaternion); cam.quaternion.copy(q0).slerp(q1, cut ? 1 : ease(u, 0, .85)); fov = mix(f0, F2 * 180 / PI, u); }
+      if (abs(cam.fov - fov) > .001) { cam.fov = fov; cam.updateProjectionMatrix(); } me.fig.root.visible = hypot(cam.position.x - me.x, cam.position.y - me.y - 4, cam.position.z - me.z) > 1.7;
+    },
+    frame(dt) {
+      if (s >= 0 && X.G?.won) tidy(); if (s < SLOW || !X.G?.won || !best || job) return; const t = s - SLOW, me = X.me; joy = max(0, joy - dt); if (el.className === '' && t < .6 && X.$('end').hidden) el.className = 'on'; const there = hypot(best.x - me.x, best.z - me.z) < .6 && me.ground && !me.air; if (!there && !go) return paper(dt); if (!go) go = s; dance(t, ease(s, go, go + .35)); if (s > go + .35) me.crouch = true; /* puts the phone light away */
+      const L = X.W.bounce; L.position.set(best.x + sin(best.a - .5) * 7, best.y + min(8, roof - 1), best.z + cos(best.a - .5) * 7); L.intensity = 60 - 48 * sunny() * (1 - (X.G.dark || 0)) + 200 * (X.G.dark || 0); // light the face, even in a brownout, but spare white shirts that stand in the sun
+      serve(dt, me); paper(dt);
+    }
+  };
+}
