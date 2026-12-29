@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// Phones get simpler shapes: same sizes and places, fewer triangles
+export const lite = matchMedia('(pointer: coarse)').matches, few = (n, k = .5) => lite && n > 8 ? Math.max(8, Math.round(n * k)) : n;
+
 let seed = 20261228;
 export const rnd = (a = 1, b) => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -29,7 +32,7 @@ export function group(x = 0, y = 0, z = 0, ry = 0, ...kids) {
 // Box whose texture keeps a real-world scale, with the grain along the longest side.
 export function box(w, h, d, mat, r = 0, k = .012) {
   const m = Math.min(w, h, d) / 2;
-  const geo = r ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, m * .98)) : new THREE.BoxGeometry(w, h, d);
+  const geo = r > (lite ? .2 : 0) ? new RoundedBoxGeometry(w, h, d, lite ? 1 : 2, Math.min(r, m * .98)) : new THREE.BoxGeometry(w, h, d);
   const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, s = [w, h, d], o = rnd(9);
   for (let i = 0; i < p.count; i++) {
     const a = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))], c = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -39,15 +42,15 @@ export function box(w, h, d, mat, r = 0, k = .012) {
   return new THREE.Mesh(geo, mat);
 }
 export const at = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
-export const cyl = (r1, r2, h, mat, n = 24, open = false) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n, 1, open), mat);
-export const ball = (r, mat, n = 24) => new THREE.Mesh(new THREE.SphereGeometry(r, n, Math.ceil(n * .7)), mat);
+export const cyl = (r1, r2, h, mat, n = 24, open = false) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, few(n, .6), 1, open), mat);
+export const ball = (r, mat, n = 24) => new THREE.Mesh(new THREE.SphereGeometry(r, n = few(n), Math.ceil(n * .7)), mat);
 export const lathe = (pts, mat, n = 40) => { // an outline drawn from the top down would come out inside out, so turn it round
   let v = 0; for (let i = 1; i < pts.length; i++) { const [a, p] = pts[i - 1], [b, q] = pts[i]; v += (a * a + a * b + b * b) * (q - p); }
-  return new THREE.Mesh(new THREE.LatheGeometry((v < 0 ? [...pts].reverse() : pts).map(p => new THREE.Vector2(p[0], p[1])), n), mat);
+  return new THREE.Mesh(new THREE.LatheGeometry((v < 0 ? [...pts].reverse() : pts).map(p => new THREE.Vector2(p[0], p[1])), few(n)), mat);
 };
-export const torus = (R, r, mat, n = 40, arc = Math.PI * 2, m = 10) => new THREE.Mesh(new THREE.TorusGeometry(R, r, m, n, arc), mat);
+export const torus = (R, r, mat, n = 40, arc = Math.PI * 2, m = 10) => new THREE.Mesh(new THREE.TorusGeometry(R, r, lite ? Math.min(m, 6) : m, few(n), arc), mat);
 export const tube = (pts, r, mat, n = 40, closed = false) =>
-  new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p)), closed), n, r, 10, closed), mat);
+  new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p)), closed), few(n), r, lite ? 6 : 10, closed), mat);
 
 // Tapered limb between two points.
 export function limb(a, b, r1, r2, mat, n = 14) {
@@ -62,13 +65,13 @@ export function limb(a, b, r1, r2, mat, n = 14) {
 }
 export function extrude(shape, depth, mat, bevel = 0, seg = 3) {
   return new THREE.Mesh(new THREE.ExtrudeGeometry(shape, {
-    depth, curveSegments: 24, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: seg
+    depth, curveSegments: few(24, .35), bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: lite ? 1 : seg
   }), mat);
 }
 
 // Merge everything under a group into one mesh per material, so the scene stays cheap to draw.
 function chunks(g, size) { // splits a merged geometry into floor tiles, so tiles outside the view are never drawn
-  const p = g.attributes.position.array, n = p.length / 9; if (!size || n < 900) return [g];
+  const p = g.attributes.position.array, n = p.length / 9; if (!size || n < (lite ? 5000 : 900)) return [g];
   const by = new Map(); for (let i = 0; i < n; i++) { const o = i * 9, k = Math.floor((p[o] + p[o + 3] + p[o + 6]) / 3 / size) * 100 + Math.floor((p[o + 2] + p[o + 5] + p[o + 8]) / 3 / size); if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
   return [...by.values()].map(t => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) { const a = g.attributes[k], w = a.itemSize * 3, d = new Float32Array(t.length * w); t.forEach((i, j) => d.set(a.array.subarray(i * w, i * w + w), j * w)); q.setAttribute(k, new THREE.BufferAttribute(d, a.itemSize)); } return q; });
 }

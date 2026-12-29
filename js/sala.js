@@ -4,7 +4,7 @@ import * as T from './textures.js';
 import { cover } from './cover.js';
 import { hiding } from './hiding.js';
 import { vendorUmbrella } from './chutes.js';
-import { rnd, pick, V, mesh, group, box, at, cyl, ball, lathe, torus, tube, limb, extrude, bake } from './kit.js';
+import { lite, rnd, pick, V, mesh, group, box, at, cyl, ball, lathe, torus, tube, limb, extrude, bake } from './kit.js';
 
 const PI = Math.PI, DISPLAY = '"Bowlby One",Impact,sans-serif';
 export const SUN = V(-1, -.625, .36);            // direction the afternoon sun travels
@@ -340,7 +340,7 @@ function clutter(S) {
   [['KAPE 3-IN-WAN', '#8a1d14', '#ffd95a'], ['SHAMPU', '#127d6c', '#fff'], ['SUKA', '#f1e2b4', '#a11b16']].forEach(([t, c, f], i) => { const im = T.label(320, 512, c, g => { g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(160, 380, 150, 90, 0, 0, 7); g.fill(); g.save(); T.fit(g, t, 160, 190, 280, 90, DISPLAY, f); T.fit(g, 'tingi · ₱8', 160, 290, 220, 44, DISPLAY, f); g.restore(); }); const m = box(7, 11, .9, std({ map: T.tex(im), metalness: .45, roughness: .28, normalMap: mats.foil.normalMap }), .4, .1); const p = m.geometry.attributes.position, u = m.geometry.attributes.uv; for (let j = 0; j < p.count; j++) u.setXY(j, p.getX(j) / 7 * (p.getZ(j) < 0 ? -1 : 1) + .5, p.getY(j) / 11 + .5); // two prop each other up like a tent, one lies flat
     if (i === 2) { S.add(at(m, -30, .46, 62, -PI / 2, 0, 1.9)); solid(-30, 62, 3.5, 5.5, 0, .92, 1.9); return; } const s = i ? -1 : 1, C = (...a) => solidIn(23, 7.5, .35, ...a), q = group(23, 0, 7.5, .35); q.add(at(m, 0, 5.2, s * 2.68, -s * .42, 0, 0)); S.add(q); C(0, s * 4.3, 3.5, .9, 0, 3); C(0, s * 3, 3.5, .9, 3, 6); C(0, s * 1.2, 3.5, 1.2, 6, 10.2); });
   // spilt rice, boulders to a 5 cm person
-  const rg = new THREE.CapsuleGeometry(.11, .42, 3, 8), ri = new THREE.InstancedMesh(rg, mats.rice, 220), o = new THREE.Object3D(); for (let i = 0; i < 220; i++) { const r = Math.pow(rnd(), 1.7) * 26, a = rnd(6.3); o.position.set(10 + Math.cos(a) * r, .11, 78 + Math.sin(a) * r * .8); o.rotation.set(PI / 2, 0, rnd(6.3)); o.updateMatrix(); ri.setMatrixAt(i, o.matrix); } ri.castShadow = ri.receiveShadow = true; ri.userData.keep = true;
+  const rg = new THREE.CapsuleGeometry(.11, .42, lite ? 1 : 3, lite ? 5 : 8), ri = new THREE.InstancedMesh(rg, mats.rice, 220), o = new THREE.Object3D(); for (let i = 0; i < 220; i++) { const r = Math.pow(rnd(), 1.7) * 26, a = rnd(6.3); o.position.set(10 + Math.cos(a) * r, .11, 78 + Math.sin(a) * r * .8); o.rotation.set(PI / 2, 0, rnd(6.3)); o.updateMatrix(); ri.setMatrixAt(i, o.matrix); } ri.castShadow = ri.receiveShadow = true; ri.userData.keep = true;
   return ri;
 }
 // An airdrop: a small balikbayan box under a street vendor's umbrella.
@@ -377,7 +377,7 @@ export function buildSala(scene) {
   makeMaterials();
   const S = new THREE.Group(), live = new THREE.Group(); mats.louvre.userData = { noReceive: true };
   shell(S); sofa(S); cabinet(S); coffeeTable(S); tv(S); wallThings(S); monobloc(S); jeepney(S); const rice = clutter(S); cover(S); const hub = fan(S, live), hide = hiding(S);
-  bake(S, 125); scene.add(S, rice, live);
+  bake(S, lite ? 250 : 125); scene.add(S, rice, live);
   const drop = airdrop(), sh = shafts(), du = dust(); scene.add(drop, sh, du);
   // lights: sun through the jalousie, ceiling bulb, soft bounce
   const c = V(WIN.x, (WIN.y0 + WIN.y1) / 2, (WIN.z0 + WIN.z1) / 2), dir = SUN.clone().normalize();

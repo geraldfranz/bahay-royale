@@ -1,6 +1,6 @@
 // Muning's body: one smooth skinned mesh grown from soft shapes, fur painted in the shader, and a rig posed by code with paws that stay where they are planted.
 import * as THREE from 'three';
-import { rnd } from '../kit.js';
+import { rnd, lite } from '../kit.js';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, PI = Math.PI, hyp = Math.hypot, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, t) => a + (b - a) * t, smooth = t => t * t * (3 - 2 * t);
 /* ---- bones: every one is a direct child of the root, with no turn at rest ---- */
@@ -28,7 +28,7 @@ function shape(x, y, z) {
   return smin(smin(smin(smin(D[0], D[1], 3), D[2], 1.4), hl, 3.4), fl, 1.8);
 }
 function build() {
-  const h = .56, nx = 35, ny = 57, nz = 101, x0 = -(nx - 1) / 2 * h, y0 = -.35, z0 = -29, F = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), half = (nx - 1) / 2;
+  const [h, nx, ny, nz] = lite ? [.8, 25, 41, 73] : [.56, 35, 57, 101], x0 = -(nx - 1) / 2 * h, y0 = -.35, z0 = -29, F = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), half = (nx - 1) / 2;
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = half; i < nx; i++) { const v = shape(x0 + i * h, y0 + j * h, z0 + k * h); F[id(i, j, k)] = F[id(nx - 1 - i, j, k)] = v; }
   const pos = [], nor = [], si = [], sw = [], col = [], idx = [], at = new Int32Array(F.length).fill(-1), E = [[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 1], [1, 0, 0, 1, 1, 0], [1, 0, 0, 1, 0, 1], [0, 1, 0, 1, 1, 0], [0, 1, 0, 0, 1, 1], [0, 0, 1, 1, 0, 1], [0, 0, 1, 0, 1, 1], [1, 1, 0, 1, 1, 1], [1, 0, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1]], W = new Float32Array(REST.length);
   const vert = (p, n, w, c) => { pos.push(...p); nor.push(...n); const o = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), s = o.reduce((q, e) => q + e[1], 0); for (let i = 0; i < 4; i++) { si.push(o[i]?.[0] ?? 0); sw.push((o[i]?.[1] ?? 0) / s); } col.push(...c); return pos.length / 3 - 1; };
