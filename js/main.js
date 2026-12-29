@@ -21,18 +21,24 @@ const store = { get(k, d) { try { return localStorage.getItem('bahay.' + k) ?? d
 const BOTS = 9;
 
 async function start() {
-  await Promise.race([Promise.all([document.fonts.load('40px "Bowlby One"'), document.fonts.load('600 20px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   let R; try { R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); } catch { $('loadmsg').textContent = 'This device could not start 3D graphics (WebGL). Try another browser.'; return; }
+  await Promise.race([Promise.all([document.fonts.load('40px "Bowlby One"'), document.fonts.load('600 20px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.08;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#2a1a12'); const cam = new THREE.PerspectiveCamera(66, 1, .12, 1100); cam.rotation.order = 'YXZ'; scene.add(cam);
   await step('Waxing the floor…'); const W = buildSala(scene);
+  // Shaders are the slow part of a first visit. Every light is here from the start and the reflections begin black, so each shader is made once, and the graphics driver makes them side by side while the rest of the house is built.
+  W.S.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
+  const torch = new THREE.SpotLight('#fff0d2', 0, 150, .5, .8, 1.25); scene.add(torch.target, torch);
+  const pm = new THREE.PMREMGenerator(R), rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }); R.initRenderTarget(rt); scene.environment = pm.fromCubemap(rt.texture).texture; scene.environmentIntensity = 1.2;
+  const warm = (s = scene, c = cam, to = rt) => { R.setRenderTarget(to); R.compile(s, c); R.setRenderTarget(null); }, warmed = async () => { const end = performance.now() + 15e3; while (performance.now() < end && R.info.programs.some(p => !p.isReady())) await new Promise(r => setTimeout(r, 15)); }; warm();
   await step('Mapping the hiding places…'); const tri = f => makeBVH(W.S.children.filter(m => f(m.userData)).map(m => m.geometry.attributes.position.array)), bvh = tri(u => !u.ghost); bvh.cloth = tri(u => u.cloth); bvh.leaf = tri(u => u.soft && !u.cloth); buildNav(); buildShade(bvh, bvh.cloth);
   const camRay = (...a) => { const p = bvh.ray(...a), q = bvh.cloth.ray(...a); return p && q ? p.d < q.d ? p : q : p || q; }; // the camera stays on your side of the blanket
   await step('Waking the little people…'); const figs = {}; for (const id in CAST) { figs[id] = [makeFigure(id, 0), makeFigure(id, 1)]; figs[id].forEach(f => { f.root.visible = false; scene.add(f.root); }); await step('Waking ' + CAST[id].names[0] + '…'); }
   const plane = paperPlane(); plane.visible = false; scene.add(plane); const vm = viewModel(); cam.add(vm.g); vm.g.visible = false; const LG = lootGeos(), PG = pinGeos();
   await step('Letting the sun in…');
-  const pm = new THREE.PMREMGenerator(R), rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cc = new THREE.CubeCamera(1, 900, rt); cc.position.set(20, 34, 60); const amb = new THREE.AmbientLight('#ffe8cc', .9); scene.add(amb); W.drop.visible = false;
-  cc.update(R, scene); scene.environment = pm.fromCubemap(rt.texture).texture; scene.remove(amb); cc.update(R, scene); scene.environment = pm.fromCubemap(rt.texture).texture; scene.environmentIntensity = 1.2; W.drop.visible = true;
+  const room = new Set(scene.children); warm();
+  const reflect = () => { const away = scene.children.filter(o => !room.has(o) && !o.isLight && o.visible), cc = new THREE.CubeCamera(1, 900, rt), amb = new THREE.AmbientLight('#ffe8cc', .9); for (const o of away) o.visible = false; cc.position.set(20, 34, 60); scene.add(amb); W.drop.visible = false; // the room as it looks from its middle, twice, so the second picture has reflections in it
+    cc.update(R, scene); scene.environment = pm.fromCubemap(rt.texture).texture; scene.remove(amb); cc.update(R, scene); scene.environment = pm.fromCubemap(rt.texture).texture; W.drop.visible = true; for (const o of away) o.visible = true; };
 
   /* effects */
   const lootMat = vcMat(.35), lootG = new THREE.Group(); scene.add(lootG); const LM = new Map(), o3 = new THREE.Object3D(), NG = 170;
@@ -62,6 +68,8 @@ async function start() {
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .32, .75, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass());
   comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null }, k: { value: 0 } }, vertexShader: lens.material.vertexShader, fragmentShader: `varying vec2 u;uniform float k;uniform sampler2D tDiffuse;void main(){vec2 e=u-.5;float rr=dot(e,e)*2.;vec2 w=e*(1.-k+k*rr);vec3 c=texture2D(tDiffuse,w+.5).rgb;if(k>.02&&rr>.12){float q=k*.022*rr;c.r=texture2D(tDiffuse,w*(1.-q)+.5).r;c.b=texture2D(tDiffuse,w*(1.+q*.0)+.5).b;}float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.1);c=mix(c,c*c*(3.-2.*c),.28);c+=vec3(-.008,.004,.014)*(1.-l);vec2 q=u-.5;c*=1.-dot(q,q)*.62;float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);gl_FragColor=vec4(c+(g-.5)*.014,1.);}` }));
 
+
+  { const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), list = [ao.gtaoMaterial, ao.pdMaterial, ao.blendMaterial, ao.copyMaterial, lens.material, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]; for (const q of list) if (q) { quad.material = q; warm(quad); } quad.material = comp.passes.at(-1).material; warm(quad, cam, null); }
 
   let settle = 60, hi = !touch, scale = 1, eco = 0; [W.sun, W.top].forEach(l => { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; }); const U = lens.uniforms, bounce = W.bounce, bounce0 = bounce.position.clone();
   const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, 1.25) * scale; R.setPixelRatio(d); R.setSize(w, h, false); comp.setPixelRatio(d); comp.setSize(w, h); U.px.value.set(1 / w, 1 / h); cam.aspect = w / h; cam.updateProjectionMatrix(); W.dust.h.value = h * d; ao.enabled = hi && eco < 2; lens.enabled = hi && eco < 1; settle = 30; };
@@ -194,11 +202,11 @@ I.f = F; I.s = S; I.fire = held.fire; I.ads = held.ads; I.sprint = !(keys.ShiftL
   }
 
   /* extras */
-  const parts = [], X = { THREE, scene, cam, comp, W, R, bvh, mats, figs, colliders, touch, calm, $, verbs, puff, toast, say, play, addSound, keys, held, stick, tb, txt, get G() { return G; }, get me() { return me; }, get mode() { return mode; }, get look() { return look; }, get high() { return hi && eco < 1; }, get exposure() { return R.toneMappingExposure; }, set exposure(v) { R.toneMappingExposure = v; },
+  const parts = [], X = { THREE, scene, cam, comp, torch, W, R, bvh, mats, figs, colliders, touch, calm, $, verbs, puff, toast, say, play, addSound, keys, held, stick, tb, txt, get G() { return G; }, get me() { return me; }, get mode() { return mode; }, get look() { return look; }, get high() { return hi && eco < 1; }, get exposure() { return R.toneMappingExposure; }, set exposure(v) { R.toneMappingExposure = v; },
     add(o) { scene.add(o); parts.push(o); return o; }, // add things through here so their shaders are ready before the match
     shake(n) { if (!calm) cs.shake = Math.max(cs.shake, n); }, sound(n, at, v = 1) { const [q, p] = me ? near(at) : [1, 0]; play(n, Math.min(1, v * (.25 + q * .75)), p); }, // heard across the room
     caption(small, big = '', sec = 3) { cap = { small, big, until: G.time + sec }; } };
-  await step('Checking if Lola is home…'); ex = await makeExtras(X);
+  await step('Checking if Lola is home…'); ex = await makeExtras(X); warm(); await warmed(); reflect();
 
   /* loop */
   addEventListener('resize', size); if (store.get('gfx', null) !== null) hi = store.get('gfx') === '1'; setQ(hi); menu(); let last = performance.now(), t = 0, fr = 0, acc = 0, n = 0; const tgt = V(0, 0, 0);

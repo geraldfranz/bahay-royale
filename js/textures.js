@@ -13,15 +13,15 @@ export function tex(c, rx = 1, ry = 1, data = false) {
   return t;
 }
 export function normalMap(c, k = 2, rx = 1, ry = 1) {
-  const w = c.width, h = c.height, s = c.getContext('2d').getImageData(0, 0, w, h).data;
+  const w = c.width, h = c.height, s = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer), e = k / 255, Q = new Float64Array(130051);
   const o = canvas(w, h, g => {
     const im = g.createImageData(w, h), d = im.data;
-    for (let y = 0; y < h; y++) {
-      const u = ((y + h - 1) % h) * w, v = ((y + 1) % h) * w, r = y * w;
-      for (let x = 0; x < w; x++) {
-        const l = (x + w - 1) % w, e = (x + 1) % w, i = (r + x) * 4;
-        const dx = (s[(r + l) * 4] - s[(r + e) * 4]) / 255 * k, dy = (s[(v + x) * 4] - s[(u + x) * 4]) / 255 * k;
-        const q = 127.5 / Math.sqrt(dx * dx + dy * dy + 1);
+    for (let y = 0, i = 0; y < h; y++) {
+      const r = y * w, u = ((y + h - 1) % h) * w - r, v = ((y + 1) % h) * w - r;
+      let l = s[r + w - 1] & 255, m = s[r] & 255;
+      for (let x = 0, j = r; x < w; x++, j++, i += 4) {
+        const n = s[x === w - 1 ? r : j + 1] & 255, a = l - n, b = (s[j + v] & 255) - (s[j + u] & 255), z = a * a + b * b, dx = a * e, dy = b * e;
+        const q = Q[z] || (Q[z] = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)); l = m; m = n;
         d[i] = dx * q + 127.5; d[i + 1] = dy * q + 127.5; d[i + 2] = q + 127.5; d[i + 3] = 255;
       }
     }

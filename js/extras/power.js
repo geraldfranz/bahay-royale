@@ -45,7 +45,7 @@ export default X => {
     'void main(){gl_FragColor=vec4(vec3(.95,.97,1.)*l,f*.42*max(0.,sin(u.x*3.14)*(1.-u.y*u.y)));}'));
 
   /* ---- phone lights ---- */
-  const spot = new THREE.SpotLight('#fff0d2', 0, 150, .5, .8, 1.25); X.add(spot.target); X.add(spot); // always visible at intensity 0, so no shader is ever rebuilt
+  const spot = X.torch; // always visible at intensity 0, so no shader is ever rebuilt
   const add = (g, vs, fs) => { const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u;varying float f;varying vec3 k;void main(){u=uv;k=instanceColor;f=1.;' + vs + '}', fragmentShader: 'varying vec2 u;varying float f;varying vec3 k;void main(){' + fs + '}' }), 10); for (let i = 0; i < 10; i++) m.setColorAt(i, new THREE.Color()); m.frustumCulled = false; m.visible = false; m.userData.ghost = true; return X.add(m); };
   const cone = add(new THREE.ConeGeometry(4.6, 15, 20, 1, true).translate(0, -7.5, 0).rotateX(Math.PI / 2), 'vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);f=pow(abs(dot(n,normalize(p.xyz))),1.4)*smoothstep(2.,9.,-p.z);gl_Position=projectionMatrix*p;', 'gl_FragColor=vec4(k*f*pow(max(u.y,0.),1.6)*.5,1.);');
   const pool = add(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), 'gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);', 'float r=length(u-.5)*2.;gl_FragColor=vec4(k*.3*pow(max(0.,1.-r),1.3),1.);'); pool.material.polygonOffset = true; pool.material.polygonOffsetFactor = -3;
